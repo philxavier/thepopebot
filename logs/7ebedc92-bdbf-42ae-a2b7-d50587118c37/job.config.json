@@ -1,0 +1,4 @@
+{
+  "title": "Test Remotion video creation workflow with text rendering",
+  "job": "Test video creation using Remotion. Your task is to:\n\n1. Check if Remotion is installed and available on the system\n2. If not installed, set up Remotion for video generation\n3. Create a 5-second video with the text \"Testing thepopebot video workflow\"\n4. Save the output video to test-scenes/slack-test.mp4\n5. Show the exact command(s) used to generate the video\n6. Verify the video was created successfully and provide details about the output file\n\nThe video should be a simple text display with appropriate styling. Use Remotion's text rendering capabilities to create a clean, professional-looking video output.\n\nPlease document each step you take and any commands you run so the user can see the complete workflow."
+}
