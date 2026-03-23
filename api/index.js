@@ -2,14 +2,15 @@ import { createHash, timingSafeEqual } from 'crypto';
 import { createJob } from '../lib/tools/create-job.js';
 import { setWebhook } from '../lib/tools/telegram.js';
 import { getJobStatus } from '../lib/tools/github.js';
-import { getTelegramAdapter } from '../lib/channels/index.js';
+import { getTelegramAdapter, getSlackAdapter } from '../lib/channels/index.js';
 import { chat, summarizeJob } from '../lib/ai/index.js';
 import { createNotification } from '../lib/db/notifications.js';
 import { loadTriggers } from '../lib/triggers.js';
 import { verifyApiKey } from '../lib/db/api-keys.js';
 
-// Bot token from env, can be overridden by /telegram/register
+// Bot tokens from env
 let telegramBotToken = null;
+let slackBotToken = null;
 
 // Cached trigger firing function (initialized on first request)
 let _fireTriggers = null;
@@ -21,6 +22,13 @@ function getTelegramBotToken() {
   return telegramBotToken;
 }
 
+function getSlackBotToken() {
+  if (!slackBotToken) {
+    slackBotToken = process.env.SLACK_BOT_TOKEN || null;
+  }
+  return slackBotToken;
+}
+
 function getFireTriggers() {
   if (!_fireTriggers) {
     const result = loadTriggers();
@@ -30,7 +38,7 @@ function getFireTriggers() {
 }
 
 // Routes that have their own authentication
-const PUBLIC_ROUTES = ['/telegram/webhook', '/github/webhook', '/ping'];
+const PUBLIC_ROUTES = ['/telegram/webhook', '/slack/webhook', '/github/webhook', '/ping'];
 
 /**
  * Timing-safe string comparison.
@@ -128,20 +136,44 @@ async function handleTelegramWebhook(request) {
   return Response.json({ ok: true });
 }
 
+async function handleSlackWebhook(request) {
+  const botToken = getSlackBotToken();
+  if (!botToken) return Response.json({ ok: true });
+
+  const adapter = getSlackAdapter(botToken);
+  const normalized = await adapter.receive(request);
+
+  // Handle URL verification challenge (Slack setup)
+  if (normalized && normalized.challenge) {
+    return Response.json({ challenge: normalized.challenge });
+  }
+
+  if (!normalized) return Response.json({ ok: true });
+
+  // Process message asynchronously (don't block the webhook response)
+  processChannelMessage(adapter, normalized, 'slack').catch((err) => {
+    console.error('Failed to process Slack message:', err);
+  });
+
+  return Response.json({ ok: true });
+}
+
 /**
  * Process a normalized message through the AI layer with channel UX.
  * Message persistence is handled centrally by the AI layer.
  */
-async function processChannelMessage(adapter, normalized) {
+async function processChannelMessage(adapter, normalized, channel = 'telegram') {
   await adapter.acknowledge(normalized.metadata);
   const stopIndicator = adapter.startProcessingIndicator(normalized.metadata);
+
+  const channelName = channel.charAt(0).toUpperCase() + channel.slice(1);
 
   try {
     const response = await chat(
       normalized.threadId,
       normalized.text,
       normalized.attachments,
-      { userId: 'telegram', chatTitle: 'Telegram' }
+      { userId: channel, chatTitle: channelName }
     );
     await adapter.sendResponse(normalized.threadId, response, normalized.metadata);
   } catch (err) {
@@ -236,6 +268,7 @@ async function POST(request) {
     case '/create-job':          return handleWebhook(request);
     case '/telegram/webhook':   return handleTelegramWebhook(request);
     case '/telegram/register':  return handleTelegramRegister(request);
+    case '/slack/webhook':      return handleSlackWebhook(request);
     case '/github/webhook':     return handleGithubWebhook(request);
     default:                    return Response.json({ error: 'Not found' }, { status: 404 });
   }
