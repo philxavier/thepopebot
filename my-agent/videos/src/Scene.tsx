@@ -1,4 +1,4 @@
-import React from 'remotion';
+import React from 'react';
 import { AbsoluteFill, useCurrentFrame, interpolate, Img } from 'remotion';
 
 export interface SceneProps {

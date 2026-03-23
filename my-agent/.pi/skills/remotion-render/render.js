@@ -15,7 +15,7 @@ function parseArgs() {
   const args = process.argv.slice(2);
   const options = {
     composition: null,
-    output: './output.mp4',
+    output: './output-videos/output.mp4',
     props: null,
   };
 
@@ -61,6 +61,7 @@ function renderVideo(options) {
     'npx',
     'remotion',
     'render',
+    'videos/src/Root.tsx',  // Entry file
     options.composition,
     options.output,
   ];
@@ -76,8 +77,10 @@ function renderVideo(options) {
     console.log('');
 
     // Execute the Remotion render command
+    // Use current directory when running locally, /job when in Docker
+    const workDir = fs.existsSync('/job') ? '/job' : process.cwd();
     execSync(cmd.join(' '), {
-      cwd: '/job',
+      cwd: workDir,
       stdio: 'inherit',
     });
 
