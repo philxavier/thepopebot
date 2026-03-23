@@ -246,9 +246,18 @@ async function POST(request) {
   const url = new URL(request.url);
   const routePath = url.pathname.replace(/^\/api/, '');
 
+  // DEBUG: Log the route path
+  console.log('[DEBUG] POST request to:', routePath);
+  console.log('[DEBUG] PUBLIC_ROUTES:', PUBLIC_ROUTES);
+  console.log('[DEBUG] Is public route?:', PUBLIC_ROUTES.includes(routePath));
+
   // Auth check
   const authError = checkAuth(routePath, request);
-  if (authError) return authError;
+  if (authError) {
+    console.log('[DEBUG] Auth check FAILED for:', routePath);
+    return authError;
+  }
+  console.log('[DEBUG] Auth check PASSED for:', routePath);
 
   // Fire triggers (non-blocking)
   try {
