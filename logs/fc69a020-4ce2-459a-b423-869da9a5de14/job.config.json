@@ -1,0 +1,4 @@
+{
+  "title": "Simple 5-second countdown timer with completion message display",
+  "job": "Create a simple task that runs for exactly 5 seconds. Display a countdown from 5 to 1, showing each second as it passes, then display \"Task completed!\" at the end. This is a basic demonstration job to test the system."
+}
